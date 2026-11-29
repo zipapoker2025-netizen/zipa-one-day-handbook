@@ -1,0 +1,39 @@
+name: Publish ZIPA handbook
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble website and public media
+        run: |
+          mkdir -p _site/assets
+          cp -a site/. _site/
+          cat media/part-* > /tmp/zipa-media.zip
+          unzip -q /tmp/zipa-media.zip -d _site/assets
+          test -f _site/index.html
+          test -f _site/assets/273-opening.png
+          test -f _site/assets/273-update-guide.mp4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
